@@ -1,0 +1,33 @@
+[project]
+name = "scbrr-metrics"
+version = "0.0.1"
+description = "Metrics of the sc-gpu-bench registered report, with typed inputs"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2", "scipy>=1.13"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.177.1",
+    "igraph>=1.0.0",
+    "pytest",
+    "pytest-cov>=7.1.0",
+    "scikit-learn>=1.9.1",
+    "ty>=1.5.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ty.rules]
+# Tests that pass the wrong kind on purpose carry a `ty: ignore`. If ty stops rejecting
+# such a call, the ignore becomes unused and this turns it into an error.
+unused-ignore-comment = "error"
+
+[tool.coverage.run]
+branch = true
+source = ["scbrr_metrics"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
