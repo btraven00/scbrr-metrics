@@ -250,3 +250,19 @@ def test_pvalues_order_without_statistic_and_stochastic_rule_single_reference():
     with pytest.raises(ValueError):
         M.agrees_with_stochastic_reference([], [0.1])
     assert math.isinf(M.genomic_inflation(PValues(np.arange(3), [0.0, 0.0, 0.0])))
+
+
+def test_pcr_equals_the_scib_formula_when_all_components_are_kept():
+    # scib pc_regression: PCA, R^2 of each component on the batch, weighted by variance share.
+    from sklearn.linear_model import LinearRegression
+
+    rng = np.random.default_rng(0)
+    batch = rng.integers(0, 3, 60)
+    x = rng.normal(size=(60, 5)) * [5, 3, 2, 1, 0.5] + batch[:, None] * [1, 0, 2, 0, 0.3]
+    xc = x - x.mean(axis=0)
+    u, s, _ = np.linalg.svd(xc, full_matrices=False)
+    pcs, var = u * s, s**2
+    onehot = np.eye(3)[batch]
+    r2 = [LinearRegression().fit(onehot, pc).score(onehot, pc) for pc in pcs.T]
+    ids = [f"c{i}" for i in range(60)]
+    assert M.pcr_batch(Embedding(ids, x), Batches(ids, batch)) == pytest.approx(float(np.dot(r2, var / var.sum())))

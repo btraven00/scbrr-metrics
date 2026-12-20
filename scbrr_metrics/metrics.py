@@ -8,7 +8,8 @@ Every public metric has a docstring with these fields (tests/test_metrics.py che
     Departures: where this differs from the reference implementation, and the value
         chosen in degenerate cases. "None" if there are none.
 
-A citation written from memory, without the paper open, says "(not checked)".
+A citation says how far it was checked: "checked <date>" means the source text or code
+was read; otherwise the docstring names what was seen (preprint, abstract, secondary source).
 """
 
 from __future__ import annotations
@@ -48,7 +49,8 @@ def percentile(values, p: float) -> float:
     the data at or below it. No interpolation, so the result is always an observed value
     (per-query recall has k + 1 possible values; an interpolated one would be none of them).
 
-    Paper: Hyndman & Fan (1996), Am. Stat. 50:361-365, definition 1 (not checked).
+    Paper: Hyndman & Fan (1996), Am. Stat. 50:361-365, definition 1, p. 362: "the inverse of
+        the empirical distribution function", no averaging (checked 2026-12-20).
     Reference implementation: numpy.quantile(method="inverted_cdf"); R quantile(type = 1).
     Definition: sorted(values)[ceil(p * n) - 1], for 0 < p <= 1.
     Departures: None. NaN in the input raises; infinite values are ordinary values.
@@ -71,7 +73,9 @@ def nvi(reference: Labels, clusters: Labels) -> Nvi:
 
     Paper: Vinh, Epps & Bailey (2010), JMLR 11:2837-2854 (normalisation by the joint
         entropy; proof that it is a metric). VI itself: Meila (2007), J. Multivar. Anal.
-        98:873-895 (not checked).
+        98:873-895, eq. (21) (checked 2026-12-20 on the author's revised manuscript).
+        Vinh et al. (Table 3, Theorem 3) credit the formula and the first proof to
+        Kraskov et al. (2005).
     Reference implementation: aricode::NVI (R). `~/phd/mcm/proofs/NVI.lean` holds the
         definition used here, with range, symmetry, invariance and triangle inequality proved.
     Definition: with T = reference, C = clusters, natural logarithm,
@@ -102,17 +106,23 @@ def nvi(reference: Labels, clusters: Labels) -> Nvi:
 def recall_at_k(embedding: Embedding, knn: KnnLists, k: int, eps: float = 1e-3) -> np.ndarray:
     """Recall@k of neighbour lists against exact search on the same embedding, per query cell.
 
-    Paper: Aumuller, Bernhardsson & Faithfull (2020), Information Systems 87:101374
-        (recall with a distance threshold) (not checked).
+    Paper: Aumuller, Bernhardsson & Faithfull (2020), Information Systems 87:101374,
+        doi:10.1016/j.is.2019.02.006, Section 2.1, recall_eps (checked 2026-12-20 on
+        arXiv:1807.05614v2).
     Reference implementation: ann-benchmarks, metric "epsilon"
-        (`ann_benchmarks/plotting/metrics.py`) (not checked).
+        (`ann_benchmarks/plotting/metrics.py`, `epsilon_threshold`): a hit if
+        d <= d_k * (1 + eps), default eps = 0.01. Its plain recall "k-nn" uses an absolute
+        tolerance instead, d <= d_k + 1e-3 (checked 2026-12-20).
     Definition: for query cell q, let d_k be the Euclidean distance to its k-th nearest
         other cell. A returned cell j is a hit if d(q, j) <= (1 + eps) * d_k. The value
         is hits / k. So a cell tied with the k-th neighbour is a hit, whichever was returned.
-    Departures: d(q, j) is recomputed here from the returned row, in 64-bit, as
-        sqrt(sum((x_q - x_j)^2)); distances reported by the method are never read.
-        q itself is never a neighbour and is removed by row, not by position. Only the
-        first k entries of a list are read. A repeated row counts once. Rows that are
+    Departures: eps defaults to 1e-3 (registered report §3.7.2), not the 0.01 of
+        ann-benchmarks. d(q, j) is recomputed from the returned row, as in ann-benchmarks
+        (`runner.py`), but in 64-bit, as sqrt(sum((x_q - x_j)^2)); distances reported by
+        the method are never read. In ann-benchmarks the queries are held out of the data;
+        here q is a data row, is never a neighbour, and is removed by row, not by position.
+        Only the first k entries of a list are read. A repeated row counts once
+        (ann-benchmarks asserts that the candidates are unique). Rows that are
         negative or out of range are misses, as are entries missing from a short list.
     """
     x = embedding.x
@@ -189,7 +199,9 @@ def per_vector_error(loadings: Loadings, covariance: GeneCovariance) -> PerVecto
     """Maximum normalised per-vector error of a PCA against the exact eigenvalues.
 
     Paper: Musco & Musco (2015), NeurIPS 28, "Randomized block Krylov methods for stronger
-        and faster approximate singular value decomposition" (per-vector guarantee) (not checked).
+        and faster approximate singular value decomposition", arXiv:1504.05477, eq. (3):
+        |u_i'AA'u_i - z_i'AA'z_i| <= eps * sigma_(k+1)^2 for every i. `error` is the smallest
+        such eps (checked 2026-12-20 on the arXiv version).
     Reference implementation: none known; this one.
     Definition: C = gene covariance with eigenvalues l_1 >= l_2 >= ...; z_i = column i of
         the loadings, k columns. per_component[i] = |l_i - z_i'C z_i / z_i'z_i| / l_(k+1);
@@ -284,12 +296,13 @@ _LISI_DOC = """
         neighbours with value b)^2: the effective number of values in the neighbourhood,
         between 1 and the number of values. One value per query row; no scaling, no median.
     Departures: decision D4 of METRICS-REVIEW.md (2026-12-19) is to follow the paper.
-        - Gaussian kernel in d^2, as the paper states. The reference code uses exp(-beta * d)
+        - Gaussian kernel in d^2. The paper says "Gaussian kernel based distributions of
+          neighborhoods" (Online Methods) and gives no formula; exp(-beta * d^2) is the
+          reading of "Gaussian" taken here. The reference code (`src/utils.cpp`) uses exp(-beta * d)
           on the unsquared distance, so its values, and every published LISI, differ from
           these: per cell by up to 0.34, on average 0.03 to 0.05 lower
           (`~/phd/mcm/audit/libs/SUMMARY.md`, L1). Do not compare these numbers with
-          published ones. The paper was not opened when this was written: "Gaussian" rests
-          on that audit.
+          published ones. Paper and code checked 2026-12-20.
         - 64-bit, with the largest weight exactly 1. The reference sums weights in single
           precision, which underflows on large distances and can return values above the
           number of batches, below 1, or -1 (audit L2, L7).
@@ -329,8 +342,11 @@ def clisi(embedding: Embedding, labels: Labels, queries, perplexity: int = 30) -
 def log2fc_error(method: Log2FoldChange, reference: Log2FoldChange, p: float = 0.95) -> float:
     """Error of the log2 fold change against the reference of the same model: a percentile over genes.
 
-    Paper: Santacatterina et al. (2026), validation of the GPU version of DEVIL against the
-        CPU version, as cited in the registered report §3.7.5 (not checked).
+    Paper: none for this statistic; it is defined in the registered report §3.7.5. The paper
+        cited there, Santacatterina et al. (2026), Nat. Commun. 17:7734,
+        doi:10.1038/s41467-026-74451-9, compares DEVIL on GPU and CPU by the Pearson
+        correlation of per-gene log fold changes (Supplementary Fig. 1C), not by a
+        percentile of absolute differences (checked 2026-12-20).
     Reference implementation: none known; this one.
     Definition: percentile p (see `percentile`) over genes of |method - reference|, in log2 units.
     Departures: the genes are those of the reference, and every one counts. A gene where the
@@ -382,7 +398,8 @@ def subspace_distance(loadings: Loadings, reference: Loadings) -> float:
 def explained_variance_loss(loadings: Loadings, covariance: GeneCovariance) -> float:
     """Share of the attainable variance that the span of the loadings misses.
 
-    Paper: the bound is Ky Fan (1949), Proc. Natl Acad. Sci. USA 35:652-655 (not checked);
+    Paper: the bound is Ky Fan (1949), Proc. Natl Acad. Sci. USA 35:652-655,
+        doi:10.1073/pnas.35.11.652, Theorem 1 (checked 2026-12-20);
         as a PCA accuracy measure, the registered report §3.7.1.
     Reference implementation: none known; this one.
     Definition: 1 - tr(P C) / (l_1 + ... + l_k), with P the orthogonal projector onto the
@@ -404,15 +421,19 @@ def explained_variance_loss(loadings: Loadings, covariance: GeneCovariance) -> f
 def pcr_batch(embedding: Embedding, batches: Batches) -> float:
     """Share of the variance of an embedding that the batch explains.
 
-    Paper: Buttner et al. (2019), Nat. Methods 16:43-49 (principal component regression) (not checked).
-    Reference implementation: scib.metrics.pcr.
+    Paper: Buttner et al. (2019), Nat. Methods 16:43-49, doi:10.1038/s41592-018-0254-1
+        (principal component regression). Checked 2026-12-20 on the preprint only
+        (bioRxiv 10.1101/200345, Methods): Var(C|B) = sum_i Var(C|PC_i) * R^2(PC_i|B).
+    Reference implementation: scib.metrics.pcr; the original is kBET, `R/pcRegression.R`.
     Definition: sum over dimensions of the between-batch sum of squares, divided by the sum
         over dimensions of the total sum of squares. This is the R^2 of regressing each
         dimension on the batch, weighted by the variance of the dimension. In [0, 1].
     Departures: no PCA of the embedding is taken: the value is the same in any rotation,
-        so the PCA is not needed. scib weights by shares of the retained components instead
-        of the total variance, which gives another number
-        (`~/phd/mcm/audit/op_batch_integration/SUMMARY.md`, PCR-1).
+        so the PCA is not needed. scib (`pc_regression`) takes a PCA with n_comps = 50
+        and weights R^2 by each component's share of the variance of the retained
+        components. With at most 50 dimensions all are retained and the value should equal
+        this one (the formula is tested, scib itself was not run); with more, or on a truncated X_pca, it
+        differs (`~/phd/mcm/audit/op_batch_integration/SUMMARY.md`, PCR-1).
         An embedding without variance raises.
     """
     same_cells(embedding, batches)
@@ -430,15 +451,19 @@ def pcr_batch(embedding: Embedding, batches: Batches) -> float:
 def modularity(graph: SimilarityGraph, clusters: Labels, resolution: float = 1.0) -> float:
     """Modularity of a partition on a weighted undirected graph, with a resolution parameter.
 
-    Paper: Reichardt & Bornholdt (2006), Phys. Rev. E 74:016110 (resolution parameter)
-        (not checked); Newman & Girvan (2004), Phys. Rev. E 69:026113 (modularity) (not checked).
+    Paper: Reichardt & Bornholdt (2006), Phys. Rev. E 74:016110, eqs. (2), (10), (16)
+        (resolution parameter gamma on the null-model term; stated for unweighted graphs
+        and summed over i != j); Newman & Girvan (2004), Phys. Rev. E 69:026113, eq. (5)
+        (modularity). Both checked 2026-12-20 on the arXiv versions.
     Reference implementation: igraph, Graph.modularity(weights=, resolution=).
     Definition: A = symmetric weight matrix, k_i = sum_j A_ij, 2m = sum_ij A_ij,
         Q = (1/2m) * sum_ij (A_ij - resolution * k_i k_j / 2m) * [c_i = c_j]
           = sum over clusters of  W_c / 2m - resolution * (K_c / 2m)^2,
         W_c = weight inside cluster c (each edge in both directions), K_c = sum of k_i in c.
     Departures: None against igraph. leidenalg's RBConfigurationVertexPartition.quality()
-        is the same sum without the 1/2m, so 2m times this value. Self-loops cannot occur
+        is the same sum without the 1/2m, so 2m times this value (read in
+        `RBConfigurationVertexPartition.cpp`; the second formula in its Python docstring
+        is half of that). Self-loops cannot occur
         (the type rejects them), so their convention does not arise. A graph without edges raises.
     """
     same_cells(graph, clusters)
@@ -488,11 +513,13 @@ def loading_correlation(loadings: Loadings, reference: Loadings) -> np.ndarray:
     """Absolute cosine between each loading vector and the reference vector of the same rank.
 
     Paper: Tsuyuzaki et al. (2020), Genome Biol. 21:9, doi:10.1186/s13059-019-1900-3.
-    Reference implementation: the benchmark code of that paper (not checked).
+    Reference implementation: none published (rikenbit/onlinePCA-experiments holds only
+        the PCA runs; checked 2026-12-20).
     Definition: per component i, |z_i . u_i| / (|z_i| |u_i|), in [0, 1]. The sign of a
         component is arbitrary, hence the absolute value.
-    Departures: cosine, not the Pearson correlation over genes (which subtracts the mean
-        loading first); which one the paper uses was not checked (METRICS-REVIEW §3.1).
+    Departures: the paper (Results, Fig. 5a) takes the absolute inner product of unit
+        vectors, as here, but for the cell-wise PCs and for all pairs of components. Here
+        it is applied to loadings, and only the same-rank pair (the diagonal) is returned.
         Low by construction when two eigenvalues are close: the vectors then rotate freely.
     """
     _same_shape(loadings, reference)
@@ -508,10 +535,14 @@ def top_gene_jaccard(loadings: Loadings, reference: Loadings, top: int = 50) -> 
     """Overlap of the genes with the largest absolute loadings, per component.
 
     Paper: Tsuyuzaki et al. (2020), Genome Biol. 21:9, doi:10.1186/s13059-019-1900-3.
-    Reference implementation: the benchmark code of that paper (not checked).
+    Reference implementation: none published (rikenbit/onlinePCA-experiments holds only
+        the PCA runs; checked 2026-12-20).
     Definition: per component i, |A_i & B_i| / |A_i | B_i|, with A_i, B_i the `top` genes
         of largest |loading| in the method and in the reference.
-    Departures: among equal |loading| (zeros of a sparse vector) the gene that comes first
+    Departures: the paper (Results, Fig. 5b) reports the number of genes in common among
+        the top 500 by |loading|, for all pairs of components. Here it is the Jaccard index
+        c / (2 * top - c), default top = 50, same-rank pairs only.
+        Among equal |loading| (zeros of a sparse vector) the gene that comes first
         in the gene order is taken, so the sets always have exactly `top` genes.
     """
     _same_shape(loadings, reference)
@@ -531,7 +562,9 @@ def neighbourhood_agreement(embedding: Embedding, reference: Embedding, queries,
     among its k nearest in the other embedding. Both searches are exact and done here.
 
     Paper: Lee & Verleysen (2009), Neurocomputing 72:1431-1443,
-        doi:10.1016/j.neucom.2008.12.017 (K-ary neighbourhood preservation Q_NX) (not checked).
+        doi:10.1016/j.neucom.2008.12.017 (K-ary neighbourhood preservation Q_NX(K), eq. 25,
+        stated through the co-ranking matrix; it equals the mean over all points of this
+        value; checked 2026-12-20 on the author copy).
     Reference implementation: none standard; `~/phd/biofx-sc-metrics` knn_recall is the same function.
     Definition: per query q, |N_k(q; embedding) & N_k(q; reference)| / k, with N_k the k
         nearest other cells by Euclidean distance.
@@ -558,7 +591,9 @@ def neighbourhood_agreement(embedding: Embedding, reference: Embedding, queries,
 def weighted_jaccard(graph: SimilarityGraph, reference: SimilarityGraph) -> float:
     """Overlap of two weighted graphs on the same cells.
 
-    Paper: Ruzicka (1958) for the weighted form of the Jaccard index (not checked).
+    Paper: Ruzicka (1958), Biologia (Bratislava) 13:647-661, for the weighted form of the
+        Jaccard index (original not seen: it is not online; formula and attribution as in
+        Levy, Shalom & Chalamish, arXiv:2408.07706).
     Reference implementation: none known; this one.
     Definition: sum over cell pairs of min(w, w') / sum over cell pairs of max(w, w'),
         an absent edge having weight 0. In [0, 1]; 1 iff the graphs are equal.
@@ -610,16 +645,18 @@ def balanced_ari(reference: Labels, clusters: Labels, min_cells: int = 1) -> flo
     """Adjusted Rand index in which every reference cluster weighs the same, whatever its size.
 
     Paper: Maan et al. (2024), Nat. Biotechnol. 42:1899-1908, doi:10.1038/s41587-023-02097-9
-        (not checked: the formula here is the one read from the package by
-        `~/phd/biofx-sc-metrics`). ARI: Hubert & Arabie (1985), J. Classif. 2:193-218.
-    Reference implementation: balanced-clustering, `balanced_adjusted_rand_index`.
+        (journal Methods not read; the preprint, bioRxiv 10.1101/2022.10.06.511156
+        §7.1.2, rescales each reference cluster to the mean size, keeps n, and states no
+        rounding; its formulas are images and were not seen). ARI: Hubert & Arabie (1985), J. Classif. 2:193-218.
+    Reference implementation: hsmaan/balanced-clustering, `balanced_adjusted_rand_index`.
     Definition: build the contingency table (rows = reference clusters). Multiply each row
         by (n / K) / row sum, K = number of reference clusters, so every row sums to n / K
         and the table still sums to n. The value is the Hubert-Arabie ARI of that table,
         with C(x, 2) = x(x - 1)/2 for real x. Equal to the ARI when the reference is balanced.
         Not symmetric: `reference` is the side that is balanced.
-    Departures: the package truncates the rescaled cells to integers and keeps the original
-        n, which hides errors in large clusters and reads higher, by 0.02 to 0.13 at n = 90
+    Departures: the package scales rows to round(n / K), truncates the rescaled cells to
+        integers (`utils/contingency.py`, lines 69-72) and keeps the original n (line 111;
+        code checked 2026-12-20), which hides errors in large clusters and reads higher, by 0.02 to 0.13 at n = 90
         to 500 and 0.0002 to 0.002 at 28k to 162k cells
         (`~/phd/biofx-sc-metrics/tests/test_balanced_ari.py`). Here the rescaling is exact.
         `min_cells` drops the cells of reference clusters smaller than that before anything
@@ -637,7 +674,7 @@ def balanced_ari(reference: Labels, clusters: Labels, min_cells: int = 1) -> flo
 
 
 class Ami(NamedTuple):
-    arithmetic: float  # normalised by the mean of the two entropies (scikit-learn's default)
+    arithmetic: float  # normalised by the mean of the two entropies (scikit-learn's default; AMI_sum of the paper)
     max: float  # normalised by the larger entropy (aricode, poem; AMI_max of the paper)
 
 
@@ -717,14 +754,17 @@ def _top_k(a: PValues, b: PValues, k: int):
 def aucc(method: PValues, reference: PValues, k: int = 500) -> float:
     """Area under the concordance curve of two rankings of genes by significance.
 
-    Paper: Squair et al. (2021), Nat. Commun. 12:5692 (not checked).
-    Reference implementation: none standard; this one.
+    Paper: Squair et al. (2021), Nat. Commun. 12:5692, Methods; k = 500 there
+        (checked 2026-12-20).
+    Reference implementation: neurorestore/DE-analysis, `R/functions/calculate_overlap.R`
+        (method = "aucc"); ties in P broken by |test statistic|, as here (checked 2026-12-20).
     Definition: for j = 1..k let overlap(j) = number of genes in the top j of both rankings.
         AUCC = sum_j overlap(j) / (k (k + 1) / 2). 1 = same order in the top k, 0 = disjoint top k.
     Departures: the report glosses this as "the overlap of the 500 most significant genes";
         that is overlap(k) / k, which ignores the order inside the top k and is `top_k_jaccard`
         up to the denominator. Genes are ranked by `PValues.order()`: ties in P by |statistic|
-        if given, then by gene order; failed genes last.
+        if given, then by gene order; failed genes last. The authors' code instead removes
+        genes with NA P value or statistic from both lists before ranking.
     """
     top_a, top_b = _top_k(method, reference, k)
     seen_a, seen_b = set(), set()
@@ -774,7 +814,8 @@ def bh_adjust(p: np.ndarray) -> np.ndarray:
     Definition: with m tests and P values sorted increasingly, adjusted p_(i) =
         min over j >= i of min(1, m * p_(j) / j).
     Departures: m is the number of genes including the failed ones (R's default drops NA
-        from m; here it is p.adjust(p, "BH", n = length(p)); R's behaviour not checked). A method cannot shrink its
+        from m; here it is p.adjust(p, "BH", n = length(p)); run in R 4.6.2 on 2026-12-20,
+        equal values). A method cannot shrink its
         multiplicity by failing.
     """
     p = np.asarray(p, dtype=float)
@@ -790,7 +831,8 @@ def bh_adjust(p: np.ndarray) -> np.ndarray:
 def mcc(pvalues: PValues, truth: Truth, alpha: float = 0.05) -> float:
     """Matthews correlation coefficient of the genes called at a false discovery rate.
 
-    Paper: Matthews (1975), Biochim. Biophys. Acta 405:442-451 (not checked); as a summary of
+    Paper: Matthews (1975), Biochim. Biophys. Acta 405:442-451 (abstract only; formula
+        not seen there, it is the one printed in the next paper); as a summary of
         a confusion matrix, Chicco & Jurman (2020), BMC Genomics 21:6, doi:10.1186/s12864-019-6413-7.
     Reference implementation: sklearn.metrics.matthews_corrcoef.
     Definition: a gene is called if its Benjamini-Hochberg adjusted P value (see `bh_adjust`)
@@ -813,11 +855,15 @@ def mcc(pvalues: PValues, truth: Truth, alpha: float = 0.05) -> float:
 def genomic_inflation(pvalues: PValues) -> float:
     """Genomic inflation factor of the P values of a null dataset. 1 = calibrated, above 1 = too small P values.
 
-    Paper: Devlin & Roeder (1999), Biometrics 55:997-1004 (genomic control) (not checked).
+    Paper: Devlin & Roeder (1999), Biometrics 55:997-1004, §2.2.1 (genomic control; lambda
+        estimated as (median |Y_i| / 0.675)^2 from the test statistics Y_i, which equals
+        median(Y_i^2) / 0.455 for chi-square statistics; checked 2026-12-20).
     Reference implementation: none standard; in R, qchisq(median(p), 1, lower.tail = FALSE) / qchisq(0.5, 1).
     Definition: the chi-square (1 degree of freedom) quantile of the median P value, divided
         by the median of that distribution (0.4549...).
-    Departures: failed genes (NaN) are left out, the only metric here that drops them: they
+    Departures: computed from P values mapped back to chi-square quantiles; the paper uses
+        the test statistics directly. Failed genes (NaN) are left out, the only metric here
+        that drops them: they
         have no P value to take a median of; report `fraction_failed` next to it. The median
         is the usual one (mean of the two middle values), not `percentile`. Discrete P values
         at low counts bias the value; nothing is done about it. A median of 0 gives inf.

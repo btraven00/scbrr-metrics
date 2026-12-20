@@ -31,32 +31,36 @@ Open questions and work not started, as of 2026-12-19. Section numbers refer to
 - [ ] **AMI**: both normalisations are returned; the manuscript should name one (review D10).
 - [ ] **Convergence**: a non-converged fit must have P = NaN to be counted by `fraction_failed`. Alternative: a flag field in `PValues`.
 - [ ] **AUCC ties**: equal P values are ordered by |statistic|. With gene-specific degrees of freedom (dreamlet) this is not the order of the true P values.
-- [ ] **Loading correlation**: cosine, not Pearson. Check which one Tsuyuzaki et al. (2020) use.
 - [ ] **Weighted graph Jaccard**: Σ min / Σ max over the whole graph; the manuscript gives no formula.
 - [ ] **Disconnected communities**: share of clusters and share of cells are both returned; the manuscript should name one.
 - [ ] **LISI**: 90 neighbours (the `lisi` package takes 89); squared distances within 1e-12 of the smallest are ties.
 - [ ] **Recall, LISI median**: the mean and the median over the random part of the query sample are left to the caller.
 
-## Citations marked "(not checked)" in docstrings
+## Citations: checked 2026-12-20
 
-Open the paper and confirm the definition, then remove the mark.
+Every citation was opened; each docstring now says what was read. What is left:
 
-- [ ] Meilă (2007), VI
-- [ ] Aumüller et al. (2020) and the ann-benchmarks code path, recall
-- [ ] Musco & Musco (2015), per-vector error
-- [ ] Korsunsky et al. (2019): that the paper states a Gaussian kernel (rests on `~/phd/mcm/audit/libs`, L1)
-- [ ] Santacatterina et al. (2026), logFC error
-- [ ] Hyndman & Fan (1996), percentile definition 1
-- [ ] Ky Fan (1949)
-- [ ] Büttner et al. (2019), PCR
-- [ ] Reichardt & Bornholdt (2006); Newman & Girvan (2004)
-- [ ] Tsuyuzaki et al. (2020) benchmark code
-- [ ] Lee & Verleysen (2009)
-- [ ] Ružička (1958)
-- [ ] Maan et al. (2024): the bARI formula is the one `~/phd/biofx-sc-metrics` read from the package
-- [ ] Squair et al. (2021), AUCC
-- [ ] Matthews (1975); Devlin & Roeder (1999)
-- [ ] R `p.adjust` handling of NA
+- [ ] Büttner et al. (2019), PCR: read on the preprint only. Open the Nat. Methods Methods section.
+- [ ] Maan et al. (2024), bARI: journal Methods not read; the preprint's formulas are images and were not seen.
+- [ ] Matthews (1975): abstract only.
+- [ ] Ružička (1958): not online; formula taken from a secondary source (arXiv:2408.07706).
+- [ ] Björck & Golub (1973): bibliographic details only.
+- [ ] Benjamini & Hochberg (1995): bibliographic details only.
+
+## Found by the citation check: text to fix in the manuscript
+
+- [ ] **§3.7.5**: the P95 of |log2FC difference| is not "as described in Santacatterina et al. (2026)". That paper
+  compares GPU and CPU by Pearson correlation of per-gene LFC (Supplementary Fig. 1C). The metric is defined by the
+  report itself. The reference list lacks the paper: Nat. Commun. 17:7734, doi:10.1038/s41467-026-74451-9.
+- [ ] **Loading correlation, top-gene overlap**: Tsuyuzaki et al. (2020) compare cell-wise PCs (not loadings), for all
+  pairs of components, and count genes in common among the top 500 (not Jaccard of the top 50). No comparison code is
+  published. Say the two metrics are adapted from that paper, or change them to match it.
+- [ ] **Recall, eps = 1e-3**: ann-benchmarks uses d <= d_k (1 + 0.01) for "epsilon" and d <= d_k + 1e-3 for plain
+  recall. Ours is the multiplicative rule with 1e-3: the report's own choice. Its queries are also held out of the data.
+- [ ] **LISI kernel (D4)**: the paper says only "Gaussian kernel based distributions", with no formula.
+- [ ] **Disconnected communities**: Traag et al. (2019) report a share of communities ("up to 16%"), not of cells.
+- [ ] **NVI**: Vinh et al. (2010) credit the formula and the first metric proof to Kraskov et al. (2005).
+- [ ] **AUCC**: the authors' code drops genes with NA before ranking; here failed genes are ranked last.
 
 ## Not started
 
@@ -65,7 +69,7 @@ Open the paper and confirm the definition, then remove the mark.
 - [x] `agrees_with_exact_reference` (2026-12-19).
 - [ ] Blocked exact search for `recall_at_k`, `ilisi`, `clisi`, `neighbourhood_agreement` (now one pass over all cells per query).
 - [ ] LISI diagnostic d²₁ / (d²₉₀ − d²₁) per query cell, if conditioning on real embeddings is in doubt.
-- [ ] First commit.
+- [x] First commit (2026-12-19).
 
 ## Checks
 
