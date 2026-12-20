@@ -45,7 +45,7 @@ def test_nvi_and_ami_equal_aricode():
 
 def test_bh_equals_r_p_adjust_counting_the_failed_genes():
     ref = json.loads((REFS / "results" / "bh.json").read_text())
-    p = [float("nan" if v == "NA" else v) for v in _column("pvalues.csv", "p")]
+    p = np.array([float("nan" if v == "NA" else v) for v in _column("pvalues.csv", "p")])
     ours = M.bh_adjust(p)
     assert np.isnan(ours).sum() == sum(v is None for v in ref["counting_na"]) > 0
     for mine, theirs, default in zip(ours, ref["counting_na"], ref["default"], strict=True):
