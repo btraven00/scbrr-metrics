@@ -1,0 +1,21 @@
+# Environment for running the original implementations. Not needed to run the tests:
+# the tests read refs/results/*.json, which is committed.
+#   cd refs && pixi run all
+[workspace]
+name = "scbrr-metrics-refs"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.12.*"
+r-base = "4.4.*"
+r-dplyr = "*"
+r-purrr = "*"
+r-magrittr = "*"
+r-forcats = "*"
+r-jsonlite = "*"
+
+[tasks]
+fixtures = "python make_fixtures.py"
+aucc = { cmd = "Rscript aucc.R", depends-on = ["fixtures"] }
+all = { depends-on = ["aucc"] }

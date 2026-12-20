@@ -764,7 +764,9 @@ def aucc(method: PValues, reference: PValues, k: int = 500) -> float:
         that is overlap(k) / k, which ignores the order inside the top k and is `top_k_jaccard`
         up to the denominator. Genes are ranked by `PValues.order()`: ties in P by |statistic|
         if given, then by gene order; failed genes last. The authors' code instead removes
-        genes with NA P value or statistic from both lists before ranking.
+        genes with NA P value or statistic from both lists before ranking, and replaces
+        P = 0 by the smallest positive P, so those genes tie. On a fixture with tied P values
+        and neither NA nor 0 the two agree (`refs/aucc.R`, tests/test_refs.py).
     """
     top_a, top_b = _top_k(method, reference, k)
     seen_a, seen_b = set(), set()

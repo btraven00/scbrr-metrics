@@ -71,6 +71,21 @@ Every citation was opened; each docstring now says what was read. What is left:
 - [ ] LISI diagnostic d²₁ / (d²₉₀ − d²₁) per query cell, if conditioning on real embeddings is in doubt.
 - [x] First commit (2026-12-19).
 
+## Comparison with the original implementations
+
+`refs/` holds a pixi environment that runs the original code on the files in `refs/fixtures/`
+and writes `refs/results/*.json` (committed). `tests/test_refs.py` reads the results, so the
+tests need neither pixi nor R. To rerun: `cd refs && pixi run all`.
+
+- [x] AUCC against neurorestore/DE-analysis: equal to 15 digits at k = 10, 50, 300 (2026-12-20).
+- [x] LISI search against harmonypy 0.0.10 `compute_simpson` on squared distances: within 7e-6 (in pytest, 2026-12-20).
+- [x] PCR against the scib formula written in numpy (in pytest, 2026-12-20). scib itself not run.
+- [ ] NVI and AMI against aricode (R).
+- [ ] bARI against balanced-clustering: expect the known gap from its rounding.
+- [ ] LISI against the `lisi` R package: expect the known kernel gap (D4); record its size on a fixture.
+- [ ] PCR against scib itself; graph connectivity against scib.
+- [ ] BH against R `p.adjust` (run by hand on 2026-12-20, not stored).
+
 ## Checks
 
 Both must pass before a commit:

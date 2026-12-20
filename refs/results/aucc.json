@@ -1,0 +1,9 @@
+{
+  "source": "neurorestore/DE-analysis",
+  "commit": "167f55a5bff09f23cfd5b535763e13db2bc278b3",
+  "file": "R/functions/calculate_overlap.R",
+  "R": "R version 4.4.3 (2025-02-28)",
+  "inputs": ["fixtures/de_a.csv", "fixtures/de_b.csv"],
+  "k": [10, 50, 300],
+  "aucc": [0.472727272727273, 0.192156862745098, 0.667419712070875]
+}

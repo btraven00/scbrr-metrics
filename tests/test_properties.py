@@ -266,3 +266,24 @@ def test_pcr_equals_the_scib_formula_when_all_components_are_kept():
     r2 = [LinearRegression().fit(onehot, pc).score(onehot, pc) for pc in pcs.T]
     ids = [f"c{i}" for i in range(60)]
     assert M.pcr_batch(Embedding(ids, x), Batches(ids, batch)) == pytest.approx(float(np.dot(r2, var / var.sum())))
+
+
+def test_lisi_equals_harmonypy_search_when_given_squared_distances():
+    # harmonypy 0.0.10 `compute_simpson` is the numpy port of the reference code. It applies
+    # exp(-beta * d) to whatever distances it is given; given d^2 of our 90 neighbours it
+    # must agree with ours up to its tolerance (1e-5 on the entropy).
+    import pandas as pd
+    from harmonypy.lisi import compute_simpson
+
+    rng = np.random.default_rng(1)
+    n = 300
+    batch = rng.integers(0, 3, n)
+    x = rng.normal(size=(n, 5)) + batch[:, None] * 0.7
+    d2 = ((x[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+    np.fill_diagonal(d2, np.inf)
+    nn = np.argsort(d2, axis=1)[:, :90]
+    theirs = 1 / compute_simpson(np.take_along_axis(d2, nn, axis=1).T, nn.T, pd.Categorical(batch), 3, 30)
+    ids = [f"c{i}" for i in range(n)]
+    ours = M.ilisi(Embedding(ids, x), Batches(ids, batch), np.arange(n))
+    assert np.abs(ours - theirs).max() < 1e-4
+    assert ours.std() > 0.1  # the cells do differ, so the agreement is not trivial
