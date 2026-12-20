@@ -2,6 +2,7 @@
 Plain arithmetic, no random numbers, so the files are the same on every machine."""
 
 import csv
+import math
 from pathlib import Path
 
 OUT = Path(__file__).parent / "fixtures"
@@ -42,7 +43,22 @@ def pvalues() -> None:
             w.writerow([f"g{i:03d}", "NA" if i % 9 == 4 else ((i * 29) % 67 + 1) ** 2 / 4624])
 
 
+def embedding() -> None:
+    # 300 cells in 5 dimensions: a Kronecker sequence (fractional parts of multiples of square
+    # roots), three labels well apart in x0, three batches slightly shifted in x1.
+    with open(OUT / "embedding.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["batch", "label", "x0", "x1", "x2", "x3", "x4"])
+        for i in range(300):
+            x = [((i + 1) * math.sqrt(q)) % 1 for q in (2, 3, 5, 7, 11)]
+            batch, label = i % 3, (i * 7 % 300) // 100
+            x[0] += 1.5 * label
+            x[1] += 0.3 * batch
+            w.writerow([f"b{batch}", f"l{label}", *(repr(v) for v in x)])
+
+
 if __name__ == "__main__":
+    embedding()
     partitions()
     pvalues()
     de_table("de_a.csv", 37, 53, 0.5)

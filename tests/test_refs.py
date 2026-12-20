@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from scbrr_metrics import metrics as M
-from scbrr_metrics.types import Labels, PValues
+from scbrr_metrics.types import Batches, Embedding, Labels, PValues
 
 REFS = Path(__file__).parent.parent / "refs"
 
@@ -87,3 +87,34 @@ def test_balanced_ari_differs_from_the_package_only_by_its_rounding():
     assert 0.011 < gaps[300, "mixed"] < 0.013 and -0.003 < gaps[299, "exact"] < -0.002
     assert gaps[299, "one"] == pytest.approx(-0.0033164434877818428, abs=1e-12)
     assert max(abs(g) for g in gaps.values()) < 0.013
+
+
+def test_lisi_differs_from_the_reference_package_only_by_kernel_and_neighbour_count():
+    import pandas as pd
+    from harmonypy.lisi import compute_lisi, compute_simpson
+
+    ref = json.loads((REFS / "results" / "lisi.json").read_text())
+    x = np.array([[float(v) for v in _column("embedding.csv", f"x{j}")] for j in range(5)]).T
+    n = len(x)
+    ids = [f"c{i}" for i in range(n)]
+    meta = pd.DataFrame({"batch": _column("embedding.csv", "batch"), "label": _column("embedding.csv", "label")})
+    port = compute_lisi(x, meta, ["batch", "label"])  # harmonypy 0.0.10, numpy port of the package
+    d2 = ((x[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+    np.fill_diagonal(d2, np.inf)
+    nn = np.argsort(d2, axis=1)[:, :90]
+    nn_d2 = np.take_along_axis(d2, nn, axis=1)
+    ours_all = {
+        "ilisi": M.ilisi(Embedding(ids, x), Batches(ids, meta["batch"]), np.arange(n)),
+        "clisi": M.clisi(Embedding(ids, x), Labels(ids, meta["label"]), np.arange(n)),
+    }
+    for col, (name, column) in enumerate([("ilisi", "batch"), ("clisi", "label")]):
+        package, ours = np.array(ref[name]), ours_all[name]
+        # 1. The port equals the package (exp(-beta d), 89 neighbours).
+        assert np.abs(port[:, col] - package).max() < 1e-4
+        # 2. The port's search, given d^2 of 90 neighbours, equals ours.
+        labels = pd.Categorical(meta[column])
+        assert np.abs(1 / compute_simpson(nn_d2.T, nn.T, labels, 3, 30) - ours).max() < 1e-4
+        # 3. So the gap to the package is the kernel and the neighbour count. Its size here:
+        gap = ours - package
+        assert np.abs(gap).max() < (0.18 if name == "ilisi" else 0.04)
+    assert 0.03 < (ours_all["ilisi"] - np.array(ref["ilisi"])).mean() < 0.04

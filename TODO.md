@@ -83,7 +83,9 @@ tests need neither pixi nor R. To rerun: `cd refs && pixi run all`.
 - [x] NVI and AMI (max form) against aricode 1.1.0: equal to 1e-12 on three cases, one of them a single cluster (2026-12-20).
 - [x] bARI against balanced-clustering (own pixi environment, Python 3.10): equal where the rescaled table is whole
   numbers; elsewhere a gap up to 0.013 on 300 cells, reproduced exactly from its rounding rules (2026-12-20).
-- [ ] LISI against the `lisi` R package: expect the known kernel gap (D4); record its size on a fixture.
+- [x] LISI against the `lisi` R package at a pinned commit: harmonypy's port equals the package (6e-6), and the port's
+  search on squared distances of 90 neighbours equals ours (7e-6). Gap to the package on 300 cells: iLISI +0.036 on
+  average, up to 0.18 per cell; cLISI up to 0.03 (2026-12-20).
 - [ ] PCR against scib itself; graph connectivity against scib.
 - [x] BH against R `p.adjust(n = length(p))` with missing values: equal to 1e-15 (2026-12-20).
 

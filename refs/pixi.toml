@@ -15,13 +15,21 @@ r-magrittr = "*"
 r-forcats = "*"
 r-jsonlite = "*"
 r-aricode = "*"
+# for the lisi R package, built from its repository by lisi.R
+r-rcpp = "*"
+r-rcpparmadillo = "*"
+r-rann = "*"
+c-compiler = "*"
+cxx-compiler = "*"
+git = "*"
 
 [tasks]
 fixtures = "python make_fixtures.py"
 aucc = { cmd = "Rscript aucc.R", depends-on = ["fixtures"] }
 partitions = { cmd = "Rscript partitions.R", depends-on = ["fixtures"] }
 bh = { cmd = "Rscript bh.R", depends-on = ["fixtures"] }
-all = { depends-on = ["aucc", "partitions", "bh", { task = "bari", environment = "bari" }] }
+lisi = { cmd = "Rscript lisi.R", depends-on = ["fixtures"] }
+all = { depends-on = ["aucc", "partitions", "bh", "lisi", { task = "bari", environment = "bari" }] }
 
 # balanced-clustering needs Python 3.10, numpy 1 and a C compiler (it compiles Cython on
 # import), so it has its own environment. It is not a dependency of the library.

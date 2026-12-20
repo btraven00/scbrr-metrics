@@ -303,6 +303,9 @@ _LISI_DOC = """
           these: per cell by up to 0.34, on average 0.03 to 0.05 lower
           (`~/phd/mcm/audit/libs/SUMMARY.md`, L1). Do not compare these numbers with
           published ones. Paper and code checked 2026-12-20.
+          The package was run on 2026-12-20 (`refs/lisi.R`, 300 cells): iLISI here is
+          higher by 0.036 on average and differs by up to 0.18 per cell; this gap is the
+          kernel and the neighbour count only (tests/test_refs.py).
         - 64-bit, with the largest weight exactly 1. The reference sums weights in single
           precision, which underflows on large distances and can return values above the
           number of batches, below 1, or -1 (audit L2, L7).
