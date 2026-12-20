@@ -80,11 +80,11 @@ tests need neither pixi nor R. To rerun: `cd refs && pixi run all`.
 - [x] AUCC against neurorestore/DE-analysis: equal to 15 digits at k = 10, 50, 300 (2026-12-20).
 - [x] LISI search against harmonypy 0.0.10 `compute_simpson` on squared distances: within 7e-6 (in pytest, 2026-12-20).
 - [x] PCR against the scib formula written in numpy (in pytest, 2026-12-20). scib itself not run.
-- [ ] NVI and AMI against aricode (R).
+- [x] NVI and AMI (max form) against aricode 1.1.0: equal to 1e-12 on three cases, one of them a single cluster (2026-12-20).
 - [ ] bARI against balanced-clustering: expect the known gap from its rounding.
 - [ ] LISI against the `lisi` R package: expect the known kernel gap (D4); record its size on a fixture.
 - [ ] PCR against scib itself; graph connectivity against scib.
-- [ ] BH against R `p.adjust` (run by hand on 2026-12-20, not stored).
+- [x] BH against R `p.adjust(n = length(p))` with missing values: equal to 1e-15 (2026-12-20).
 
 ## Checks
 

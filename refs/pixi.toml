@@ -14,8 +14,11 @@ r-purrr = "*"
 r-magrittr = "*"
 r-forcats = "*"
 r-jsonlite = "*"
+r-aricode = "*"
 
 [tasks]
 fixtures = "python make_fixtures.py"
 aucc = { cmd = "Rscript aucc.R", depends-on = ["fixtures"] }
-all = { depends-on = ["aucc"] }
+partitions = { cmd = "Rscript partitions.R", depends-on = ["fixtures"] }
+bh = { cmd = "Rscript bh.R", depends-on = ["fixtures"] }
+all = { depends-on = ["aucc", "partitions", "bh"] }

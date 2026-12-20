@@ -18,6 +18,28 @@ def de_table(name: str, a: int, b: int, shift: float) -> None:
             w.writerow([f"g{i:03d}", p, p, stat, stat])
 
 
+def partitions() -> None:
+    # 300 cells. ref: 5 clusters of unequal size. mixed: unrelated to ref by construction.
+    # split: every ref cluster cut in two (merge part must be 0). one: a single cluster.
+    with open(OUT / "partitions.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["ref", "mixed", "split", "one"])
+        for i in range(300):
+            ref = 0 if i < 150 else 1 if i < 230 else 2 if i < 270 else 3 if i < 295 else 4
+            w.writerow([f"t{ref}", f"m{(i * 7) % 11 % 4}", f"s{ref}{i % 2}", "all"])
+
+
+def pvalues() -> None:
+    # 200 P values with ties; every 9th is missing (a failed gene).
+    with open(OUT / "pvalues.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["gene", "p"])
+        for i in range(200):
+            w.writerow([f"g{i:03d}", "NA" if i % 9 == 4 else ((i * 29) % 67 + 1) ** 2 / 4624])
+
+
 if __name__ == "__main__":
+    partitions()
+    pvalues()
     de_table("de_a.csv", 37, 53, 0.5)
     de_table("de_b.csv", 41, 59, 0.25)
