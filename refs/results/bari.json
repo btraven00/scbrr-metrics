@@ -1,0 +1,57 @@
+{
+  "source": "hsmaan/balanced-clustering",
+  "commit": "e703e6560e19f9375effe824e0a827b2123cb79c",
+  "input": "fixtures/partitions.csv",
+  "python": "3.10.22",
+  "numpy": "1.22.4",
+  "cases": [
+    {
+      "cells": 300,
+      "clusters": "mixed",
+      "bari": 0.061742291071126235,
+      "ari": -0.0058469741863029015
+    },
+    {
+      "cells": 300,
+      "clusters": "split",
+      "bari": 0.6126039187724227,
+      "ari": 0.5627544270327167
+    },
+    {
+      "cells": 300,
+      "clusters": "one",
+      "bari": 0.0,
+      "ari": 0.0
+    },
+    {
+      "cells": 300,
+      "clusters": "exact",
+      "bari": 0.01876018149420431,
+      "ari": 0.01852580472903368
+    },
+    {
+      "cells": 299,
+      "clusters": "mixed",
+      "bari": 0.07441926440697186,
+      "ari": -0.006622851552707003
+    },
+    {
+      "cells": 299,
+      "clusters": "split",
+      "bari": 0.6083427245958044,
+      "ari": 0.5619195822190344
+    },
+    {
+      "cells": 299,
+      "clusters": "one",
+      "bari": -0.0033164434877818428,
+      "ari": 0.0
+    },
+    {
+      "cells": 299,
+      "clusters": "exact",
+      "bari": 0.007025215040012641,
+      "ari": 0.017245684941004473
+    }
+  ]
+}

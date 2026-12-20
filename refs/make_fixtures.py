@@ -21,12 +21,16 @@ def de_table(name: str, a: int, b: int, shift: float) -> None:
 def partitions() -> None:
     # 300 cells. ref: 5 clusters of unequal size. mixed: unrelated to ref by construction.
     # split: every ref cluster cut in two (merge part must be 0). one: a single cluster.
+    # exact: two clusters such that the table, with rows rescaled to 300 / 5 = 60, is whole numbers.
     with open(OUT / "partitions.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["ref", "mixed", "split", "one"])
+        w.writerow(["ref", "mixed", "split", "one", "exact"])
+        start = [0, 150, 230, 270, 295]
+        cut = [100, 40, 30, 15, 2]  # cells of each ref cluster that go to e0, the rest to e1
         for i in range(300):
             ref = 0 if i < 150 else 1 if i < 230 else 2 if i < 270 else 3 if i < 295 else 4
-            w.writerow([f"t{ref}", f"m{(i * 7) % 11 % 4}", f"s{ref}{i % 2}", "all"])
+            exact = "e0" if i - start[ref] < cut[ref] else "e1"
+            w.writerow([f"t{ref}", f"m{(i * 7) % 11 % 4}", f"s{ref}{i % 2}", "all", exact])
 
 
 def pvalues() -> None:

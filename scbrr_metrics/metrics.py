@@ -659,6 +659,9 @@ def balanced_ari(reference: Labels, clusters: Labels, min_cells: int = 1) -> flo
         code checked 2026-12-20), which hides errors in large clusters and reads higher, by 0.02 to 0.13 at n = 90
         to 500 and 0.0002 to 0.002 at 28k to 162k cells
         (`~/phd/biofx-sc-metrics/tests/test_balanced_ari.py`). Here the rescaling is exact.
+        The package was run on 2026-12-20 (`refs/bari.py`): where the rescaled table is whole
+        numbers the two are equal; elsewhere its rounding accounts for the whole gap, and
+        it returns -0.003 for a single cluster on 299 cells (tests/test_refs.py).
         `min_cells` drops the cells of reference clusters smaller than that before anything
         else (the report uses 50). When the expected and the maximum index coincide (one
         group on both sides, or all singletons on both sides) the value is 1, as

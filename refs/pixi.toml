@@ -21,4 +21,21 @@ fixtures = "python make_fixtures.py"
 aucc = { cmd = "Rscript aucc.R", depends-on = ["fixtures"] }
 partitions = { cmd = "Rscript partitions.R", depends-on = ["fixtures"] }
 bh = { cmd = "Rscript bh.R", depends-on = ["fixtures"] }
-all = { depends-on = ["aucc", "partitions", "bh"] }
+all = { depends-on = ["aucc", "partitions", "bh", { task = "bari", environment = "bari" }] }
+
+# balanced-clustering needs Python 3.10, numpy 1 and a C compiler (it compiles Cython on
+# import), so it has its own environment. It is not a dependency of the library.
+[feature.bari.dependencies]
+python = "3.10.*"
+numpy = "1.22.*"
+scipy = "*"
+scikit-learn = "1.1.*"
+cython = "0.29.*"
+c-compiler = "*"
+git = "*"
+
+[feature.bari.tasks]
+bari = "python bari.py"
+
+[environments]
+bari = { features = ["bari"], no-default-feature = true }

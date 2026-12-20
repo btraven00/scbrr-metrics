@@ -52,3 +52,38 @@ def test_bh_equals_r_p_adjust_counting_the_failed_genes():
         if theirs is not None:
             assert mine == pytest.approx(theirs, abs=1e-15)
             assert default <= theirs  # R's default drops the failed genes from m
+
+
+def _package_bari(ref: list[str], clu: list[str]) -> float:
+    # The arithmetic of balanced-clustering (utils/contingency.py, ari.py), written out:
+    # rows scaled to round(n / K), cells truncated to integers, pair counts with the original n.
+    n = len(ref)
+    table = np.zeros((len(set(ref)), len(set(clu))))
+    np.add.at(table, (np.unique(ref, return_inverse=True)[1], np.unique(clu, return_inverse=True)[1]), 1)
+    sums = table.sum(axis=1)
+    t = (table * (1 / (sums / round(np.mean(sums))))[:, None]).astype(np.int64)
+    ss = int((t**2).sum())
+    fp = int((t @ t.sum(axis=0)).sum()) - ss
+    fn = int((t.T @ t.sum(axis=1)).sum()) - ss
+    tp, tn = ss - n, n**2 - fp - fn - ss
+    return 2.0 * (tp * tn - fn * fp) / ((tp + fn) * (fn + tn) + (tp + fp) * (fp + tn))
+
+
+def test_balanced_ari_differs_from_the_package_only_by_its_rounding():
+    ref = json.loads((REFS / "results" / "bari.json").read_text())
+    gaps = {}
+    for case in ref["cases"]:
+        n = case["cells"]
+        truth, clu = _column("partitions.csv", "ref")[:n], _column("partitions.csv", case["clusters"])[:n]
+        ids = [f"c{i}" for i in range(n)]
+        ours = M.balanced_ari(Labels(ids, truth), Labels(ids, clu))
+        # The package's number is reproduced by its rounding rules, so nothing else differs.
+        assert _package_bari(truth, clu) == pytest.approx(case["bari"], abs=1e-12)
+        gaps[n, case["clusters"]] = case["bari"] - ours
+    # Where the rescaled table is whole numbers there is nothing to round: equal.
+    assert gaps[300, "exact"] == pytest.approx(0, abs=1e-12)
+    # Elsewhere the package is off by up to 0.013 on these 300 cells, in both directions,
+    # and is not 0 for a single cluster.
+    assert 0.011 < gaps[300, "mixed"] < 0.013 and -0.003 < gaps[299, "exact"] < -0.002
+    assert gaps[299, "one"] == pytest.approx(-0.0033164434877818428, abs=1e-12)
+    assert max(abs(g) for g in gaps.values()) < 0.013

@@ -81,7 +81,8 @@ tests need neither pixi nor R. To rerun: `cd refs && pixi run all`.
 - [x] LISI search against harmonypy 0.0.10 `compute_simpson` on squared distances: within 7e-6 (in pytest, 2026-12-20).
 - [x] PCR against the scib formula written in numpy (in pytest, 2026-12-20). scib itself not run.
 - [x] NVI and AMI (max form) against aricode 1.1.0: equal to 1e-12 on three cases, one of them a single cluster (2026-12-20).
-- [ ] bARI against balanced-clustering: expect the known gap from its rounding.
+- [x] bARI against balanced-clustering (own pixi environment, Python 3.10): equal where the rescaled table is whole
+  numbers; elsewhere a gap up to 0.013 on 300 cells, reproduced exactly from its rounding rules (2026-12-20).
 - [ ] LISI against the `lisi` R package: expect the known kernel gap (D4); record its size on a fixture.
 - [ ] PCR against scib itself; graph connectivity against scib.
 - [x] BH against R `p.adjust(n = length(p))` with missing values: equal to 1e-15 (2026-12-20).
